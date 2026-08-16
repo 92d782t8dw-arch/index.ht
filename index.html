@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Geçmiş Doğum Günün Kutlu Olsun Berkant</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+        rel="stylesheet"
+    >
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+        }
+
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+        }
+
+        /* YAZI */
+        .message {
+            position: fixed;
+            z-index: 10;
+
+            left: 50%;
+            top: 50%;
+
+            transform: translate(-50%, -50%);
+
+            width: 100%;
+            text-align: center;
+
+            font-family: "Press Start 2P", monospace;
+
+            font-size: clamp(12px, 2.2vw, 25px);
+
+            line-height: 2;
+
+            letter-spacing: 2px;
+
+            text-transform: uppercase;
+
+            color: #eeeeee;
+
+            /* Blur yok */
+            text-shadow: none;
+
+            image-rendering: pixelated;
+        }
+
+        .message .red {
+            color: #b52b32;
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="message">
+
+    <div>
+        GEÇMİŞ DOĞUM GÜNÜN
+    </div>
+
+    <div class="red">
+        KUTLU OLSUN BERKANT
+    </div>
+
+</div>
+
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let W, H;
+
+function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+}
+
+resize();
+
+window.addEventListener("resize", resize);
+
+
+// =====================================================
+// YILDIZLAR
+// =====================================================
+
+let stars = [];
+
+function createStars() {
+
+    stars = [];
+
+    for (let i = 0; i < 180; i++) {
+
+        stars.push({
+            x: Math.random() * W,
+            y: Math.random() * H * 0.72,
+            size: Math.random() > 0.85 ? 2 : 1,
+            brightness: 0.35 + Math.random() * 0.65
+        });
+
+    }
+}
+
+createStars();
+
+
+// =====================================================
+// HAVAİ FİŞEKLER
+// =====================================================
+
+let fireworks = [];
+let particles = [];
+
+const fireworkColors = [
+    "#e7e7e7",
+    "#c52c32",
+    "#27a9c9",
+    "#d7a62b",
+    "#56a83f",
+    "#c94ca5"
+];
+
+
+class Firework {
+
+    constructor() {
+
+        this.x =
+            W * 0.1 +
+            Math.random() * W * 0.8;
+
+        this.y = H + 10;
+
+        this.targetY =
+            H * 0.08 +
+            Math.random() * H * 0.48;
+
+        this.speed =
+            6 + Math.random() * 3;
+
+        this.color =
+            fireworkColors[
+                Math.floor(
+                    Math.random() *
+                    fireworkColors.length
+                )
+            ];
+
+        this.exploded = false;
+    }
+
+
+    update() {
+
+        if (!this.exploded) {
+
+            this.y -= this.speed;
+
+            this.speed -= 0.035;
+
+            if (
+                this.y <= this.targetY ||
+                this.speed <= 1
+            ) {
+
+                this.explode();
+
+                this.exploded = true;
+            }
+        }
+    }
+
+
+    explode() {
+
+        const amount =
+            65 +
+            Math.floor(Math.random() * 40);
+
+        for (let i = 0; i < amount; i++) {
+
+            const angle =
+                Math.random() *
+                Math.PI *
+                2;
+
+            const speed =
+                1.2 +
+                Math.random() * 4.5;
+
+            particles.push({
+
+                x: this.x,
+                y: this.y,
+
+                vx:
+                    Math.cos(angle) *
+                    speed,
+
+                vy:
+                    Math.sin(angle) *
+                    speed,
+
+                gravity: 0.025,
+
+                life: 1,
+
+                decay:
+                    0.009 +
+                    Math.random() * 0.012,
+
+                size:
+                    Math.random() > 0.8
+                    ? 3
+                    : 2,
+
+                color: this.color
+            });
+        }
+    }
+
+
+    draw() {
+
+        if (!this.exploded) {
+
+            ctx.fillStyle = this.color;
+
+            ctx.fillRect(
+                Math.floor(this.x),
+                Math.floor(this.y),
+                3,
+                8
+            );
+        }
+    }
+}
+
+
+// =====================================================
+// PARÇACIKLAR
+// =====================================================
+
+function updateParticles() {
+
+    for (
+        let i = particles.length - 1;
+        i >= 0;
+        i--
+    ) {
+
+        const p = particles[i];
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        p.vy += p.gravity;
+
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+
+            particles.splice(i, 1);
+
+            continue;
+        }
+
+        ctx.globalAlpha = p.life;
+
+        ctx.fillStyle = p.color;
+
+        ctx.fillRect(
+            Math.floor(p.x),
+            Math.floor(p.y),
+            p.size,
+            p.size
+        );
+    }
+
+    ctx.globalAlpha = 1;
+}
+
+
+// =====================================================
+// KARANLIK ARAZİ
+// =====================================================
+
+function drawLandscape() {
+
+    const horizon = H * 0.73;
+
+    ctx.fillStyle = "#080b0b";
+
+    ctx.beginPath();
+
+    ctx.moveTo(0, horizon);
+
+    for (let x = 0; x <= W; x += 20) {
+
+        const height =
+            20 +
+            Math.random() * 45;
+
+        ctx.lineTo(
+            x,
+            horizon + height
+        );
+    }
+
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+
+    ctx.closePath();
+
+    ctx.fill();
+
+
+    ctx.fillStyle = "#050707";
+
+    for (
+        let x = 0;
+        x < W;
+        x += 30
+    ) {
+
+        const height =
+            35 +
+            Math.random() * 60;
+
+        ctx.fillRect(
+            x,
+            H - height,
+            30,
+            height
+        );
+    }
+}
+
+
+// =====================================================
+// SU
+// =====================================================
+
+function drawWater() {
+
+    const waterStart = H * 0.82;
+
+    ctx.fillStyle = "#03080a";
+
+    ctx.fillRect(
+        0,
+        waterStart,
+        W,
+        H - waterStart
+    );
+
+
+    for (let i = 0; i < 90; i++) {
+
+        const y =
+            waterStart +
+            Math.random() *
+            (H - waterStart);
+
+        const x =
+            Math.random() * W;
+
+        const width =
+            5 +
+            Math.random() * 30;
+
+        ctx.globalAlpha =
+            0.08 +
+            Math.random() * 0.18;
+
+        ctx.fillStyle =
+            Math.random() > 0.5
+            ? "#b52b32"
+            : "#777";
+
+        ctx.fillRect(
+            x,
+            y,
+            width,
+            2
+        );
+    }
+
+    ctx.globalAlpha = 1;
+}
+
+
+// =====================================================
+// ANİMASYON
+// =====================================================
+
+let lastFirework = 0;
+
+function animate(time) {
+
+    // Gökyüzü
+    ctx.fillStyle = "#000";
+
+    ctx.fillRect(
+        0,
+        0,
+        W,
+        H
+    );
+
+
+    // Yıldızlar
+    for (const star of stars) {
+
+        ctx.globalAlpha =
+            star.brightness;
+
+        ctx.fillStyle =
+            "#ffffff";
+
+        ctx.fillRect(
+            Math.floor(star.x),
+            Math.floor(star.y),
+            star.size,
+            star.size
+        );
+    }
+
+    ctx.globalAlpha = 1;
+
+
+    // Havai fişek
+    if (
+        time - lastFirework >
+        650 +
+        Math.random() * 900
+    ) {
+
+        fireworks.push(
+            new Firework()
+        );
+
+        lastFirework = time;
+    }
+
+
+    for (
+        let i = fireworks.length - 1;
+        i >= 0;
+        i--
+    ) {
+
+        const fw = fireworks[i];
+
+        fw.update();
+        fw.draw();
+
+        if (fw.exploded) {
+            fireworks.splice(i, 1);
+        }
+    }
+
+
+    updateParticles();
+
+
+    // Arazi
+    drawLandscape();
+
+
+    // Su
+    drawWater();
+
+
+    requestAnimationFrame(animate);
+}
+
+animate(0);
+
+</script>
+
+</body>
+</html>
